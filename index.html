@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>죽은 황태자의 대역이 되었습니다</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05070d;--ink:#f3efe6;--gold:#d8b878;--dim:rgba(243,239,230,.62);--bar:7vh}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Serif KR",serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 무대 */
+#stage{position:fixed;inset:0;cursor:pointer;user-select:none}
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 1s,visibility 1s}
+.slide.on{opacity:1;visibility:visible}
+
+/* 컷(이미지 칸) */
+.cut{position:absolute;inset:0;overflow:hidden}
+.cut img,.ph{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover}
+.ph{display:grid;place-items:center;background:radial-gradient(circle at 35% 35%,var(--tone,#2a3550),#05070d 75%)}
+.ph span{font:12px/1 system-ui,sans-serif;color:rgba(255,255,255,.35);letter-spacing:.02em}
+.cut::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,13,.15) 40%,rgba(5,7,13,.85))}
+
+/* 카메라 움직임 */
+.on.fx-zoom .cut>*{animation:zoomOut 14s ease-out both}
+.on.fx-push .cut>*{animation:pushIn 14s ease-out both}
+.on.fx-pan .cut>*{animation:pan 14s ease-in-out both}
+.on.fx-shake .cut>*{animation:shake .5s 1.2s both,pushIn 14s ease-out both}
+@keyframes zoomOut{from{transform:scale(1.18)}to{transform:scale(1)}}
+@keyframes pushIn{from{transform:scale(1)}to{transform:scale(1.14)}}
+@keyframes pan{from{transform:translateX(-3%) scale(1.06)}to{transform:translateX(3%) scale(1.06)}}
+@keyframes shake{0%,100%{translate:0}20%{translate:-12px 4px}40%{translate:10px -6px}60%{translate:-6px 2px}80%{translate:4px -2px}}
+
+/* 2분할 사선 컷 */
+.split2 .c0{clip-path:polygon(0 0,57% 0,43% 100%,0 100%)}
+.split2 .c1{clip-path:polygon(59% 0,100% 0,100% 100%,45% 100%)}
+.on.split2 .c0{animation:inL 1s cubic-bezier(.2,.8,.2,1) both}
+.on.split2 .c1{animation:inR 1s .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes inL{from{transform:translateX(-30%);opacity:0}to{transform:none;opacity:1}}
+@keyframes inR{from{transform:translateX(30%);opacity:0}to{transform:none;opacity:1}}
+
+/* 3분할 세로 컷 (웹툰 칸) */
+.split3 .cuts{position:absolute;inset:var(--bar) 4vw calc(var(--bar) + 6vh);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.split3 .cut{position:relative;inset:auto;border:1px solid rgba(216,184,120,.35)}
+.on.split3 .c0{animation:up .9s cubic-bezier(.2,.8,.2,1) both}
+.on.split3 .c1{animation:down .9s .35s cubic-bezier(.2,.8,.2,1) both}
+.on.split3 .c2{animation:up .9s .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes up{from{transform:translateY(18%);opacity:0}to{transform:none;opacity:1}}
+@keyframes down{from{transform:translateY(-18%);opacity:0}to{transform:none;opacity:1}}
+
+/* 레터박스 */
+.lb{position:fixed;left:0;right:0;height:var(--bar);background:#000;z-index:5;pointer-events:none}
+.lb.t{top:0}.lb.b{bottom:0}
+
+/* 자막 */
+.cap{position:absolute;left:0;right:0;bottom:calc(var(--bar) + 4vh);padding:0 6vw;text-align:center;z-index:3}
+.ln{opacity:0;transform:translateY(10px);transition:opacity .8s,transform .8s;font-size:clamp(16px,2.2vw,22px);line-height:1.7;text-shadow:0 2px 12px #000}
+.ln.show{opacity:1;transform:none}
+.ln.q{color:var(--gold);font-style:italic}
+.ln.q::before{content:"「 "}.ln.q::after{content:" 」"}
+.ln.n{font-size:clamp(24px,4vw,42px);font-weight:900;letter-spacing:.04em;margin-bottom:.2em}
+.ln.s{color:var(--dim);font-size:clamp(14px,1.7vw,17px)}
+
+/* 텍스트 전용 장면 */
+.text .cap,.title .cap{top:50%;bottom:auto;transform:translateY(-50%)}
+.text .ln.n{color:var(--gold)}
+.title .ln.n{font-size:clamp(28px,6vw,64px);line-height:1.2}
+.title .cut::after{background:rgba(5,7,13,.55)}
+#replay{margin-top:28px;font:600 15px "Noto Serif KR",serif;color:var(--bg);background:var(--gold);border:0;padding:12px 26px;cursor:pointer;opacity:0;transition:opacity 1s 2.5s}
+.title.on #replay{opacity:1}
+
+/* 진행바 · 조작 */
+#prog{position:fixed;top:calc(var(--bar) / 2 - 2px);left:6vw;right:6vw;display:flex;gap:4px;z-index:6}
+#prog i{flex:1;height:3px;background:rgba(255,255,255,.18);cursor:pointer}
+#prog i.done{background:var(--gold)}
+#ctl{position:fixed;bottom:0;left:0;right:0;height:var(--bar);display:flex;align-items:center;justify-content:center;gap:10px;z-index:6}
+#ctl button{font:13px system-ui,sans-serif;color:var(--dim);background:none;border:1px solid rgba(255,255,255,.2);padding:7px 14px;min-height:34px;cursor:pointer}
+#ctl button:hover,#ctl button:focus-visible{color:var(--ink);border-color:var(--gold);outline:none}
+#hint{position:fixed;right:6vw;bottom:calc(var(--bar) + 1.5vh);font:12px system-ui,sans-serif;color:rgba(255,255,255,.35);z-index:6}
+</style>
+</head>
+<body>
+<div class="lb t"></div><div class="lb b"></div>
+<div id="prog"></div>
+<main id="stage"></main>
+<div id="hint">클릭 · 스페이스로 넘기기</div>
+<nav id="ctl">
+  <button id="bPrev" aria-label="이전">◀ 이전</button>
+  <button id="bAuto">자동재생 켜짐</button>
+  <button id="bSkip">건너뛰기</button>
+  <button id="bNext" aria-label="다음">다음 ▶</button>
+</nav>
+
+<script>
+{
+/* ───────── 장면 데이터 ─────────
+   type : full(전체 컷) / split2(사선 2분할) / split3(세로 3분할) / text(글만) / title(마지막 타이틀)
+   fx   : zoom / push / pan / shake  (카메라 움직임)
+   img  : img 폴더의 파일 경로. 파일이 없으면 자리표시 그라데이션이 대신 보입니다.
+   tone : 이미지가 없을 때 자리표시 색
+   lines: [종류, 문장]  종류 → '' 나레이션 / q 대사 / n 큰 글씨(이름·강조) / s 작은 부가 문장
+*/
+const S=[
+ {type:'text',lines:[
+  ['n','아스테리온 제국'],
+  ['','대륙의 심장, 천 년을 이어온 황실.'],
+  ['','병든 황제는 3년째 침상에서 일어나지 못했고,'],
+  ['','제국은 단 한 사람, 황태자에게 기대어 있었다.']]},
+ {type:'full',fx:'pan',img:['img/01_empire.webp'],tone:'#3b3320',lines:[
+  ['','이 제국의 황실에는 오래된 금기가 있다.'],
+  ['q','쌍둥이는 왕좌를 둘로 쪼갠다.'],
+  ['s','그리하여 황실의 쌍둥이는, 언제나 하나만 살아남았다.']]},
+ {type:'full',fx:'zoom',img:['img/02_twins.webp'],tone:'#2c3a5a',lines:[
+  ['','눈이 내리던 겨울밤.'],
+  ['','같은 날, 같은 얼굴로 두 아이가 태어났다.']]},
+ {type:'split2',fx:'zoom',img:['img/03_cradle.webp','img/03_abandoned.webp'],tone:'#232a3d',lines:[
+  ['','형은 황궁의 요람에 눕혀졌고,'],
+  ['','동생은 이름조차 없이 어둠 속으로 사라졌다.']]},
+ {type:'full',fx:'push',img:['img/04_prince.webp'],tone:'#4a2a2a',lines:[
+  ['n','레온하르트 아스테리온'],
+  ['s','제국의 황태자'],
+  ['','오만하고, 냉혹하고, 누구보다 완벽했던 남자.']]},
+ {type:'split3',fx:'zoom',img:['img/05_lucien_a.webp','img/05_lucien_b.webp','img/05_lucien_c.webp'],tone:'#3c4a66',lines:[
+  ['','그리고 그의 곁에는, 한 여인이 있었다.'],
+  ['n','루시엔 세레니스'],
+  ['q','전하께서 저를 보지 않으셔도 괜찮아요. 제가 보고 있으면 되니까요.'],
+  ['s','사람들은 그녀를 제국에서 가장 다정한 약혼녀라 불렀다.']]},
+ {type:'full',fx:'shake',img:['img/06_night.webp'],tone:'#1a1d33',lines:[
+  ['','약혼식을 한 계절 앞둔 밤.'],
+  ['n','황태자는 돌아오지 않았다.']]},
+ {type:'text',lines:[
+  ['n','누가 그를 죽였는가.'],
+  ['s','진실은 아직, 아무도 모른다.']]},
+ {type:'split2',fx:'pan',img:['img/07_envoy.webp','img/07_search.webp'],tone:'#33281c',lines:[
+  ['','황태자의 죽음은 곧 전쟁이었다.'],
+  ['','이웃 왕국과의 동맹이 그의 이름 하나에 걸려 있었으니까.'],
+  ['','황실은 버렸던 아이를, 기어이 다시 찾아냈다.']]},
+ {type:'full',fx:'push',img:['img/08_twin.webp'],tone:'#2a2f40',lines:[
+  ['q','오늘부터, 네가 레온하르트다.'],
+  ['','죽은 형의 이름으로. 형의 약혼녀 곁에서.']]},
+ {type:'title',fx:'zoom',img:['img/09_title.webp'],tone:'#2a3550',lines:[
+  ['n','죽은 황태자의<br>대역이 되었습니다'],
+  ['s','가면을 쓴 두 사람의 궁정 로맨스']]}
+];
+
+const AUTO_HOLD=3400, LINE_GAP=1200;
+const $=q=>document.querySelector(q), stage=$('#stage'), prog=$('#prog');
+
+stage.innerHTML=S.map((s,i)=>{
+ const cuts=(s.img||[]).map((src,k)=>`<div class="cut c${k}" style="--tone:${s.tone||'#2a3550'}"><div class="ph"><span>${src}</span></div><img src="${src}" alt=""></div>`).join('');
+ const wrap=s.type==='split3'?`<div class="cuts">${cuts}</div>`:cuts;
+ const lines=s.lines.map(([c,t])=>`<p class="ln ${c}">${t}</p>`).join('');
+ const extra=s.type==='title'?'<button id="replay">처음부터 다시 보기</button>':'';
+ return `<section class="slide ${s.type} fx-${s.fx||'zoom'}">${wrap}<div class="cap">${lines}${extra}</div></section>`;
+}).join('');
+prog.innerHTML=S.map(()=>'<i></i>').join('');
+
+/* 없는 이미지는 지우고 자리표시를 보여줌 */
+stage.querySelectorAll('img').forEach(im=>{
+ const kill=()=>im.remove();
+ if(im.complete&&!im.naturalWidth)kill(); else im.addEventListener('error',kill);
+});
+
+const slides=[...stage.children], bars=[...prog.children];
+let cur=-1, shown=0, timer=null, auto=true;
+
+function go(i){
+ i=Math.max(0,Math.min(S.length-1,i));
+ clearTimeout(timer);
+ slides.forEach(s=>s.classList.remove('on'));
+ const el=slides[i];
+ el.querySelectorAll('.ln').forEach(l=>l.classList.remove('show'));
+ void el.offsetWidth;
+ el.classList.add('on');
+ cur=i; shown=0;
+ bars.forEach((b,k)=>b.classList.toggle('done',k<=i));
+ timer=setTimeout(reveal,S[i].type==='split3'?1300:800);
+}
+function lines(){return slides[cur].querySelectorAll('.ln')}
+function reveal(){
+ const L=lines();
+ if(shown<L.length){L[shown++].classList.add('show');timer=setTimeout(reveal,LINE_GAP);}
+ else if(auto&&cur<S.length-1){timer=setTimeout(()=>go(cur+1),AUTO_HOLD);}
+}
+function next(){
+ const L=lines();
+ if(shown<L.length){clearTimeout(timer);L.forEach(l=>l.classList.add('show'));shown=L.length;if(auto&&cur<S.length-1)timer=setTimeout(()=>go(cur+1),AUTO_HOLD);}
+ else if(cur<S.length-1)go(cur+1);
+}
+
+stage.addEventListener('click',e=>{
+ if(e.target.id==='replay'){go(0);return;}
+ next();
+});
+$('#bNext').onclick=next;
+$('#bPrev').onclick=()=>go(cur-1);
+$('#bSkip').onclick=()=>go(S.length-1);
+$('#bAuto').onclick=e=>{
+ auto=!auto; e.target.textContent=auto?'자동재생 켜짐':'자동재생 꺼짐';
+ if(auto&&shown>=lines().length&&cur<S.length-1){clearTimeout(timer);timer=setTimeout(()=>go(cur+1),AUTO_HOLD);}
+ if(!auto&&shown>=lines().length)clearTimeout(timer);
+};
+bars.forEach((b,k)=>b.onclick=()=>go(k));
+addEventListener('keydown',e=>{
+ if(['ArrowRight',' ','Enter'].includes(e.key)){e.preventDefault();next();}
+ if(e.key==='ArrowLeft')go(cur-1);
+});
+
+go(0);
+}
+</script>
+</body>
+</html>
